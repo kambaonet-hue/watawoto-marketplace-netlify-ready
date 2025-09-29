@@ -1,0 +1,87 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tsconfigPaths from "vite-tsconfig-paths";
+import { traeBadgePlugin } from 'vite-plugin-trae-solo-badge';
+import { resolve } from 'path';
+
+// https://vite.dev/config/
+export default defineConfig({
+  base: '/', // Use absolute paths for Netlify deployment compatibility
+  resolve: {
+    alias: {
+      'react': resolve(__dirname, 'node_modules/react'),
+      'react-dom': resolve(__dirname, 'node_modules/react-dom'),
+    },
+  },
+  build: {
+    outDir: 'dist',
+    assetsDir: 'assets',
+    sourcemap: false, // Disable source maps completely in production
+    minify: 'terser', // Use terser for better minification
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remove console.log statements
+        drop_debugger: true, // Remove debugger statements
+        pure_funcs: ['console.log', 'console.info', 'console.debug'], // Remove specific console methods
+        passes: 3, // Multiple passes for better compression
+      },
+      mangle: {
+        properties: {
+          regex: /^_/, // Mangle properties starting with underscore
+        },
+        toplevel: true, // Mangle top-level names
+      },
+      format: {
+        comments: false, // Remove all comments
+      },
+    },
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html')
+      },
+      output: {
+        manualChunks: {
+          // Keep React and React DOM together to avoid multiple instances
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-router': ['react-router-dom'],
+          'vendor-ui': ['lucide-react', 'sonner'],
+        },
+        // Obfuscate chunk names
+        chunkFileNames: (chunkInfo) => {
+          const hash = Math.random().toString(36).substring(2, 8);
+          return `assets/[name]-${hash}-[hash].js`;
+        },
+        entryFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
+      },
+    },
+    // Additional security measures
+    assetsInlineLimit: 0, // Don't inline assets to prevent easy extraction
+  },
+  server: {
+    historyApiFallback: true,
+  },
+  preview: {
+    historyApiFallback: true,
+  },
+  plugins: [
+    react({
+      jsxRuntime: 'automatic',
+      babel: {
+        plugins: [
+          'react-dev-locator',
+        ],
+      },
+    }),
+    traeBadgePlugin({
+      variant: 'dark',
+      position: 'bottom-right',
+      prodOnly: true,
+      clickable: true,
+      clickUrl: 'https://www.trae.ai/solo?showJoin=1',
+      autoTheme: true,
+      autoThemeTarget: '#root'
+    }), 
+    tsconfigPaths()
+  ],
+})
